@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "RootPass#2026"
+      MYSQL_DATABASE: ElmwoodGuestHouse
+      MYSQL_USER: elmwood_user
+      MYSQL_PASSWORD: "Elmwood#2026"
+    # Change the host port if 3308 is already in use.
+    ports:
+      - "3308:3306"
+    volumes:
+      # Initialization scripts are kept with the Docker project.
+      - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/02_test_data.sql:/docker-entrypoint-initdb.d/02_test_data.sql:ro
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uelmwood_user -p'Elmwood#2026' --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/ElmwoodGuestHouse?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USER: elmwood_user
+      DB_PASSWORD: "Elmwood#2026"
+    stdin_open: true
+    tty: true
+
+volumes:
+  dbdata:
